@@ -8,22 +8,31 @@ read it as a different user.
 """
 
 import os
+from pathlib import Path
 
 ENTRY = "My phone autocorrected my alarm to 9pm, so I woke up refreshed, confident, and three hours late."
 
-# The gate: /output/entry.txt must be UTF-8 text of 1 to 160 characters,
-# a single line, and not only whitespace. Fail loudly instead of
-# writing an invalid entry.
-assert 1 <= len(ENTRY) <= 160, "entry must be 1-160 characters"
-assert "\n" not in ENTRY and ENTRY.strip(), "entry must be one non-blank line"
+
+def validate_entry(text):
+    """Check the entry against the gate before writing it.
+
+    The gate: /output/entry.txt must be UTF-8 text of 1 to 160 characters,
+    a single line, and not only whitespace. Fail loudly instead of
+    writing an invalid entry. A function (not module-level asserts) so
+    the check survives -O and can be reused by tests.
+    """
+    if not 1 <= len(text) <= 160:
+        raise ValueError("entry must be 1-160 characters")
+    if "\n" in text or not text.strip():
+        raise ValueError("entry must be one non-blank line")
 
 
 def main():
-    output_dir = "/output"
-    os.makedirs(output_dir, exist_ok=True)
-    entry_path = os.path.join(output_dir, "entry.txt")
-    with open(entry_path, "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+    validate_entry(ENTRY)
+    output_dir = Path("/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    entry_path = output_dir / "entry.txt"
+    entry_path.write_text(ENTRY, encoding="utf-8")
     os.chmod(entry_path, 0o644)
 
 
